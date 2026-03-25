@@ -1,0 +1,33 @@
+# Файл оркестрации: поднимает PostgreSQL и HTTP-сервис бронирования.
+# Все переменные окружения имеют дефолтные значения для запуска без ручной настройки.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zubajrmucaev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-280908}
+      POSTGRES_DB: ${POSTGRES_DB:-avito_test}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zubajrmucaev} -d ${POSTGRES_DB:-avito_test}"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    environment:
+      # DSN в формате key=value (как в вашем примере), но с host=db внутри compose-сети.
+      DATABASE_URL: ${APP_DATABASE_URL:-host=db user=${POSTGRES_USER:-zubajrmucaev} password=${POSTGRES_PASSWORD:-280908} dbname=${POSTGRES_DB:-avito_test} port=5432 sslmode=disable}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-jwt-secret-change-in-prod}
+      HTTP_ADDR: ${HTTP_ADDR:-:8080}
+      MIGRATIONS_PATH: ${MIGRATIONS_PATH:-/app/migrations}
+      OPENAPI_PATH: ${OPENAPI_PATH:-/app/api.yaml}
+    depends_on:
+      db:
+        condition: service_healthy
