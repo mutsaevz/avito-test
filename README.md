@@ -93,3 +93,4 @@ make integration
 # avito-test
 # avito-test
 # avito-test
+# avito-test
